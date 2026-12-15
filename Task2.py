@@ -66,11 +66,22 @@ class Solver:
 
 
 class ExplicitEuler(Solver):
-    def __init__(self, ivp, N):
-        super().__init__(ivp, N)
+    def __init__(self, ivp, N, tol=None, adaptive=False):
+        super().__init__(ivp, N, tol, adaptive)
 
     def step(self, tn, un):
         return un + self.h * self.ivp.f(tn, un)
+
+class DiffusionIVP(IVP):
+    """Method-of-lines system U'(t) = A U(t) + b."""
+
+    def __init__(self, T, y0, A, bc_correction):
+        super().__init__(0.0, T, y0)
+        self.A = A
+        self.bc_correction = bc_correction
+
+    def f(self, t, y):
+        return self.A @ y + self.bc_correction
 
 class BC(object):
     def __init__ (self, value):
@@ -118,3 +129,54 @@ def FDMd2dx2(L, BCleft, BCright, N = 100):
         BCcorr[-1] = 2 * BCright.value / dx
         
     return dx, grid, A, BCcorr
+
+
+class DiffusionSolver(ExplicitEuler):
+    """Explicit Euler solver for u_t = u_xx on 0 < x < 1.
+
+    The boundary conditions are homogeneous Dirichlet conditions and ``g``
+    is the initial condition. ``N`` is the number of interior spatial points,
+    while ``M`` is the number of time steps.
+    """
+
+    def __init__(self, g, T, N, M):
+        dx, x, A, bc_correction = FDMd2dx2(
+            1.0, Dirichlet(0.0), Dirichlet(0.0), N
+        )
+        y0 = np.asarray(g(x), dtype=float)
+        if y0.shape != x.shape:
+            raise ValueError("g(x) must return one value per spatial grid point")
+
+        ivp = DiffusionIVP(T, y0, A, bc_correction)
+        super().__init__(ivp, M)
+        self.dx = dx
+        self.x_interior = x
+        self.A = A
+
+    def integrate_with_boundaries(self):
+        """Return t, x and U, with U[j, i] approximating u(t[i], x[j])."""
+        t, interior_values = self.integrate()
+        x = np.concatenate(([0.0], self.x_interior, [1.0]))
+        U = np.zeros((len(x), len(t)))
+        U[1:-1, :] = interior_values.T
+        return t, x, U
+
+
+def run_task_2_1(N=40, M=1000, T=0.1):
+    """Compute one example solution for Task 2.1."""
+    g = lambda x: x * (1.0 - x)
+    solver = DiffusionSolver(g, T, N, M)
+    return solver.integrate_with_boundaries()
+
+
+if __name__ == "__main__":
+    tt, xx, U = run_task_2_1()
+    TT, XX = np.meshgrid(tt, xx)
+
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
+    ax.plot_surface(TT, XX, U, cmap=plt.colormaps["viridis"])
+    ax.set_xlabel("t")
+    ax.set_ylabel("x")
+    ax.set_zlabel("u(t, x)")
+    plt.show()
