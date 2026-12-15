@@ -11,14 +11,14 @@ def run_task_2_1(N=40, M=1000, T=0.1):
     return solver.integrate_with_boundaries()
 
 
-if __name__ == "__main__":
-    tt, xx, U = run_task_2_1()
-    TT, XX = np.meshgrid(tt, xx)
 
-    fig = plt.figure()
-    ax = fig.add_subplot(projection="3d")
-    ax.plot_surface(TT, XX, U, cmap=plt.colormaps["viridis"])
-    ax.set_xlabel("t")
-    ax.set_ylabel("x")
-    ax.set_zlabel("u(t, x)")
-    plt.show()
+tt, xx, U = run_task_2_1()
+TT, XX = np.meshgrid(tt, xx)
+
+fig = plt.figure()
+ax = fig.add_subplot(projection="3d")
+ax.plot_surface(TT, XX, U, cmap=plt.colormaps["viridis"])
+ax.set_xlabel("t")
+ax.set_ylabel("x")
+ax.set_zlabel("u(t, x)")
+plt.show()
