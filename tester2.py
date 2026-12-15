@@ -4,7 +4,7 @@ import scipy as sp
 import scipy.linalg
 import matplotlib.pyplot as plt
 
-def run_task_2_1(N=40, M=1000, T=0.1):
+def run_task_2_1(N=69, M=1000, T=0.1):
     """Compute one example solution for Task 2.1."""
     g = lambda x: x * (1.0 - x)
     solver = DiffusionSolver(g, T, N, M)
