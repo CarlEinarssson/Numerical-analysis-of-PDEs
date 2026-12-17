@@ -159,7 +159,6 @@ class DiffusionSolver(ExplicitEuler):
         self.A = A
 
     def integrate_with_boundaries(self):
-        """Return t, x and U, with U[j, i] approximating u(t[i], x[j])."""
         t, interior_values = self.integrate()
         x = np.concatenate(([0.0], self.x_interior, [1.0]))
         U = np.zeros((len(x), len(t)))
@@ -182,35 +181,3 @@ class CrankNicolson(TrapezoidalRule):
         U[1:-1, :] = interior_values.T
         return t, x, U
 
-def FMDddx(L, BCleft, BCright, N = 100):    
-
-    if isinstance(BCleft, Dirichlet) and isinstance(BCright, Neumann):
-        #om vi har blandade randvilkor byter vi till en grid som passar neuman
-        dx = L / N
-        grid = np.linspace(0, L, N + 1)[1:]
-    else:
-        dx = L / (N + 1)
-        grid = np.linspace(0, L, N + 2)[1:-1]
-
-    BCcorr = np.zeros(N)
-    
-    c = np.zeros(N)
-    if N > 1:
-        c[1] = -1  # Första kolumnen: koefficienten för u[j - 1]
-    A = sp.linalg.toeplitz(c, -c) / (2 * dx)
-    
-    if isinstance(BCleft, Dirichlet):
-        BCcorr[0] = BCleft.value / dx
-    elif isinstance(BCleft, Neumann):
-        A[0, 0] = -1 / dx
-        A[0, 1] = 1 / dx
-        BCcorr[0] = -BCleft.value
-    
-    if isinstance(BCright, Dirichlet):
-        BCcorr[-1] = -BCright.value / dx
-    elif isinstance(BCright, Neumann):
-        A[-1, -1] = -1 / dx
-        A[-1, -2] = 1 / dx
-        BCcorr[-1] = BCright.value
-        
-    return dx, grid, A, BCcorr
