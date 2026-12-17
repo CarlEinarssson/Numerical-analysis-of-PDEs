@@ -71,6 +71,18 @@ class ExplicitEuler(Solver):
 
     def step(self, tn, un):
         return un + self.h * self.ivp.f(tn, un)
+    
+class TrapezoidalRule(Solver):
+    def __init__(self, ivp, N):
+        super().__init__(ivp, N, tol=None, adaptive=False)
+
+        I = np.eye(len(ivp.y0))
+        self.lu = sp.linalg.lu_factor(I - 0.5 * self.h * ivp.A)
+
+    def step(self, tn, un):
+        rhs = self.h * self.ivp.f(tn, un)
+        delta_u = sp.linalg.lu_solve(self.lu, rhs)
+        return un + delta_u
 
 class DiffusionIVP(IVP):
     """Method-of-lines system U'(t) = A U(t) + b."""
@@ -132,12 +144,6 @@ def FDMd2dx2(L, BCleft, BCright, N = 100):
 
 
 class DiffusionSolver(ExplicitEuler):
-    """Explicit Euler solver for u_t = u_xx on 0 < x < 1.
-
-    The boundary conditions are homogeneous Dirichlet conditions and ``g``
-    is the initial condition. ``N`` is the number of interior spatial points,
-    while ``M`` is the number of time steps.
-    """
 
     def __init__(self, g, T, N, M):
         dx, x, A, bc_correction = FDMd2dx2(
@@ -147,8 +153,7 @@ class DiffusionSolver(ExplicitEuler):
         if y0.shape != x.shape:
             raise ValueError("g(x) must return one value per spatial grid point")
 
-        ivp = DiffusionIVP(T, y0, A, bc_correction)
-        super().__init__(ivp, M)
+        super().__init__(DiffusionIVP(T, y0, A, bc_correction), M)
         self.dx = dx
         self.x_interior = x
         self.A = A
@@ -161,4 +166,19 @@ class DiffusionSolver(ExplicitEuler):
         U[1:-1, :] = interior_values.T
         return t, x, U
 
+class CrankNicolson(TrapezoidalRule):
+    def __init__(self, g, T, N, M):
+        dx, x, A, bc_correction = FDMd2dx2(
+            1.0, Dirichlet(0.0), Dirichlet(0.0), N
+        )
+        super().__init__(DiffusionIVP(T, g(x), A, bc_correction), M)
+        self.dx = dx
+        self.x_interior = x
+
+    def integrate_with_boundaries(self):
+        t, interior_values = self.integrate()
+        x = np.concatenate(([0.0], self.x_interior, [1.0]))
+        U = np.zeros((len(x), len(t)))
+        U[1:-1, :] = interior_values.T
+        return t, x, U
 
