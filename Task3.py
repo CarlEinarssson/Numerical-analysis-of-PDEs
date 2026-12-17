@@ -56,10 +56,19 @@ class ConvDiffSolver(TrapezoidalRule):
         self.dx = dx
         self.x_interior = x
 
-    def step(self, y, t, h):
-        """Perform one time step of the trapezoidal rule."""
-        # Solve (I - h/2 A) y_{n+1} = (I + h/2 A) y_n + h bc_correction
-        I = np.eye(len(y))
-        lhs = I - (h / 2) * self.ivp.A
-        rhs = (I + (h / 2) * self.ivp.A) @ y + h * self.ivp.bc_correction
+    def step(self, tn, un):
+        h = self.h
+        A = self.ivp.A
+        I = np.eye(len(un))
+
+        lhs = I - (h / 2) * A
+        rhs = (I + (h / 2) * A) @ un + h * self.ivp.bc_correction
+
         return np.linalg.solve(lhs, rhs)
+
+    def integrate_with_boundaries(self):
+        t, interior_values = self.integrate()
+        x = np.concatenate(([0.0], self.x_interior, [1.0]))
+        U = np.zeros((len(x), len(t)))
+        U[1:-1, :] = interior_values.T
+        return t, x, U
