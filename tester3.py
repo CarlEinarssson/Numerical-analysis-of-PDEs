@@ -6,7 +6,7 @@ import scipy.linalg
 import matplotlib.pyplot as plt
 
 
-#task 3.3
+#task 3.3 & 3.4
 g = lambda x: x * (1.0 - x)
 ad = [(1.0, 0.1), (5.0, 0.5), (10.0, 1.0), (1.0, -0.1), (1.0, 0.0)]
 N = 100
