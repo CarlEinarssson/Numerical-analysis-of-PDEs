@@ -7,13 +7,13 @@ import matplotlib.pyplot as plt
 
 
 #task 3.3 & 3.4
-g = lambda x: x * (1.0 - x)
-ad = [(1.0, 0.1), (5.0, 0.5), (10.0, 1.0), (1.0, -0.1), (1.0, 0.0)]
+g = lambda x: np.exp(-100 * (x - 0.5)**2)
+ad = [(1.0, 0.1), (5.0, 0.5), (10.0, 1.0), (1.0, -0.1), (10.0, 0.0)]
 N = 100
 M = 1000
 T = 0.1
 
-for a, d in ad:
+for (a, d) in ad:
     solver = ConvDiffSolver(g, T, N, M, a=a, d=d)
     tt, xx, U = solver.integrate_with_boundaries()
     TT, XX = np.meshgrid(tt, xx)
@@ -25,6 +25,9 @@ for a, d in ad:
     ax.set_ylabel("x")
     #ax.view_init(45, 225, 0)
     ax.set_zlabel("u(t, x)")
+    ax.set_title(
+        f"Convection-Diffusion Solution (a = {a:.1f}, d = {d:.1f})"
+    )
     plt.show()
     r = solver.h / solver.dx**2
     norms = np.linalg.norm(U, axis=0)
