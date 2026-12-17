@@ -5,17 +5,17 @@ import scipy as sp
 import scipy.linalg
 import matplotlib.pyplot as plt
 
-#task 3.3
+#task 2.1
 
-def run_task_3_3(N=69, M=1000, T=0.1):
-    """Compute one example solution for Task 3.3."""
+def run_task_2_1(N=69, M=1000, T=0.1):
+    """Compute one example solution for Task 2.1."""
     g = lambda x: x * (1.0 - x)
-    solver = ConvDiffSolver(g, T, N, M, a=1.0, d=0.1)
+    solver = DiffusionSolver(g, T, N, M)
     return solver.integrate_with_boundaries()
 
 
 
-tt, xx, U = run_task_3_3()
+tt, xx, U = run_task_2_1()
 TT, XX = np.meshgrid(tt, xx)
 
 fig = plt.figure()
