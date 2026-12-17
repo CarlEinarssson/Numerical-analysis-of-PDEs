@@ -1,27 +1,37 @@
-from Task2 import FDMd2dx2, Solver, BC, Dirichlet, Neumann, ExplicitEuler, IVP, DiffusionIVP, DiffusionSolver, CrankNicolson, DiffusionSolver, Con
+from Task2 import FDMd2dx2, Solver, BC, Dirichlet, Neumann, ExplicitEuler, IVP, DiffusionIVP, DiffusionSolver, CrankNicolson, DiffusionSolver
+from Task3 import FMDddx, ConvDiffSolver
 import numpy as np
 import scipy as sp
 import scipy.linalg
 import matplotlib.pyplot as plt
 
-#task 2.1
 
-def run_task_2_1(N=69, M=1000, T=0.1):
-    """Compute one example solution for Task 2.1."""
-    g = lambda x: x * (1.0 - x)
-    solver = DiffusionSolver(g, T, N, M)
-    return solver.integrate_with_boundaries()
+#task 3.3
+g = lambda x: x * (1.0 - x)
+ad = [(1.0, 0.1), (5.0, 0.5), (10.0, 1.0), (1.0, -0.1), (1.0, 0.0)]
+N = 100
+M = 1000
+T = 0.1
 
+for a, d in ad:
+    solver = ConvDiffSolver(g, T, N, M, a=a, d=d)
+    tt, xx, U = solver.integrate_with_boundaries()
+    TT, XX = np.meshgrid(tt, xx)
 
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
+    ax.plot_surface(TT, XX, U, cmap=plt.colormaps["viridis"])
+    ax.set_xlabel("t")
+    ax.set_ylabel("x")
+    #ax.view_init(45, 225, 0)
+    ax.set_zlabel("u(t, x)")
+    plt.show()
+    r = solver.h / solver.dx**2
+    norms = np.linalg.norm(U, axis=0)
+    growth = norms.max() / norms[0]
 
-tt, xx, U = run_task_2_1()
-TT, XX = np.meshgrid(tt, xx)
-
-fig = plt.figure()
-ax = fig.add_subplot(projection="3d")
-ax.plot_surface(TT, XX, U, cmap=plt.colormaps["viridis"])
-ax.set_xlabel("t")
-ax.set_ylabel("x")
-#ax.view_init(90, 180, 0)
-ax.set_zlabel("u(t, x)")
-plt.show()
+    print(
+        f"ConvDiffSolver: a, d = {a:.1f}, {d:.1f}  "
+        f"dt/dx²={r:6.3f}  "
+        f"max ||U(t)||₂ / ||U(0)||₂ = {growth:.3e}"
+    )

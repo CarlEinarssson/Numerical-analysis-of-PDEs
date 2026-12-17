@@ -1,5 +1,4 @@
 from Task2 import FDMd2dx2, Solver, BC, Dirichlet, Neumann, ExplicitEuler, IVP, DiffusionIVP, DiffusionSolver, CrankNicolson, DiffusionSolver
-from Task3 import FMDddx, ConvDiffSolver
 import numpy as np
 import scipy as sp
 import scipy.linalg
